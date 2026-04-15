@@ -1,0 +1,6 @@
+@IMDB_Project_HostAddress = http://localhost:5086
+
+GET {{IMDB_Project_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

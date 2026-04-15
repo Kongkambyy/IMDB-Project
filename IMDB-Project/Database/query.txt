@@ -1,0 +1,760 @@
+﻿CREATE DATABASE IMDB;
+GO
+
+USE IMDB;
+GO
+
+CREATE TABLE Genre (
+    GenreId   INT IDENTITY(1,1) NOT NULL,
+    GenreName NVARCHAR(50)      NOT NULL,
+    CONSTRAINT PK_Genre PRIMARY KEY CLUSTERED (GenreId)
+);
+GO
+
+CREATE TABLE Profession (
+    ProfessionId   INT IDENTITY(1,1) NOT NULL,
+    ProfessionName NVARCHAR(100)     NOT NULL,
+    CONSTRAINT PK_Profession PRIMARY KEY CLUSTERED (ProfessionId)
+);
+GO
+
+CREATE TABLE Title (
+    TitleId        INT IDENTITY(1,1) NOT NULL,
+    tconst         NVARCHAR(12)      NOT NULL,
+    titleType      NVARCHAR(30)      NULL,
+    primaryTitle   NVARCHAR(500)     NOT NULL,
+    originalTitle  NVARCHAR(500)     NULL,
+    isAdult        BIT               NOT NULL DEFAULT 0,
+    startYear      SMALLINT          NULL,
+    endYear        SMALLINT          NULL,
+    runtimeMinutes INT               NULL,
+    CONSTRAINT PK_Title        PRIMARY KEY CLUSTERED (TitleId),
+    CONSTRAINT UQ_Title_tconst UNIQUE (tconst)
+);
+GO
+
+CREATE TABLE Person (
+    PersonId    INT IDENTITY(1,1) NOT NULL,
+    nconst      NVARCHAR(12)      NOT NULL,
+    primaryName NVARCHAR(300)     NOT NULL,
+    birthYear   SMALLINT          NULL,
+    deathYear   SMALLINT          NULL,
+    CONSTRAINT PK_Person        PRIMARY KEY CLUSTERED (PersonId),
+    CONSTRAINT UQ_Person_nconst UNIQUE (nconst)
+);
+GO
+
+CREATE TABLE TitleGenre (
+    TitleId INT NOT NULL,
+    GenreId INT NOT NULL,
+    CONSTRAINT PK_TitleGenre       PRIMARY KEY CLUSTERED (TitleId, GenreId),
+    CONSTRAINT FK_TitleGenre_Title FOREIGN KEY (TitleId) REFERENCES Title(TitleId),
+    CONSTRAINT FK_TitleGenre_Genre FOREIGN KEY (GenreId) REFERENCES Genre(GenreId)
+);
+GO
+
+CREATE TABLE TitleCrew (
+    TitleId  INT          NOT NULL,
+    PersonId INT          NOT NULL,
+    CrewRole NVARCHAR(20) NOT NULL,
+    CONSTRAINT PK_TitleCrew        PRIMARY KEY CLUSTERED (TitleId, PersonId, CrewRole),
+    CONSTRAINT FK_TitleCrew_Title  FOREIGN KEY (TitleId)  REFERENCES Title(TitleId),
+    CONSTRAINT FK_TitleCrew_Person FOREIGN KEY (PersonId) REFERENCES Person(PersonId)
+);
+GO
+
+CREATE TABLE TitlePrincipal (
+    TitleId    INT           NOT NULL,
+    PersonId   INT           NOT NULL,
+    Ordering   INT           NOT NULL,
+    Category   NVARCHAR(100) NULL,
+    Job        NVARCHAR(300) NULL,
+    Characters NVARCHAR(MAX) NULL,
+    CONSTRAINT FK_TitlePrincipal_Title  FOREIGN KEY (TitleId)  REFERENCES Title(TitleId),
+    CONSTRAINT FK_TitlePrincipal_Person FOREIGN KEY (PersonId) REFERENCES Person(PersonId)
+);
+GO
+
+CREATE TABLE TitleAka (
+    TitleAkaId      INT IDENTITY(1,1) NOT NULL,
+    TitleId         INT               NOT NULL,
+    title           NVARCHAR(MAX)     NULL,
+    region          NVARCHAR(10)      NULL,
+    language        NVARCHAR(10)      NULL,
+    isOriginalTitle BIT               NULL,
+    CONSTRAINT PK_TitleAka       PRIMARY KEY CLUSTERED (TitleAkaId),
+    CONSTRAINT FK_TitleAka_Title FOREIGN KEY (TitleId) REFERENCES Title(TitleId)
+);
+GO
+
+CREATE TABLE TitleEpisode (
+    TitleId       INT NOT NULL,
+    ParentTitleId INT NOT NULL,
+    seasonNumber  INT NULL,
+    episodeNumber INT NULL,
+    CONSTRAINT PK_TitleEpisode        PRIMARY KEY CLUSTERED (TitleId),
+    CONSTRAINT FK_TitleEpisode_Title  FOREIGN KEY (TitleId)       REFERENCES Title(TitleId),
+    CONSTRAINT FK_TitleEpisode_Parent FOREIGN KEY (ParentTitleId) REFERENCES Title(TitleId)
+);
+GO
+
+CREATE TABLE TitleRating (
+    TitleId       INT          NOT NULL,
+    AverageRating DECIMAL(3,1) NULL,
+    NumVotes      INT          NULL,
+    CONSTRAINT PK_TitleRating       PRIMARY KEY CLUSTERED (TitleId),
+    CONSTRAINT FK_TitleRating_Title FOREIGN KEY (TitleId) REFERENCES Title(TitleId)
+);
+GO
+
+CREATE TABLE PersonProfession (
+    PersonId     INT NOT NULL,
+    ProfessionId INT NOT NULL,
+    CONSTRAINT PK_PersonProfession            PRIMARY KEY CLUSTERED (PersonId, ProfessionId),
+    CONSTRAINT FK_PersonProfession_Person     FOREIGN KEY (PersonId)     REFERENCES Person(PersonId),
+    CONSTRAINT FK_PersonProfession_Profession FOREIGN KEY (ProfessionId) REFERENCES Profession(ProfessionId)
+);
+GO
+
+CREATE TABLE AuditLog (
+    LogId     INT IDENTITY(1,1) NOT NULL,
+    TableName NVARCHAR(100)     NOT NULL,
+    Action    NVARCHAR(10)      NOT NULL,
+    RecordId  NVARCHAR(50)      NULL,
+    Message   NVARCHAR(MAX)     NULL,
+    LoggedAt  DATETIME          NOT NULL DEFAULT GETDATE(),
+    CONSTRAINT PK_AuditLog PRIMARY KEY CLUSTERED (LogId)
+);
+GO
+
+CREATE TABLE stg_TitleBasics (
+    tconst         NVARCHAR(12),
+    titleType      NVARCHAR(30),
+    primaryTitle   NVARCHAR(MAX),
+    originalTitle  NVARCHAR(MAX),
+    isAdult        NVARCHAR(1),
+    startYear      NVARCHAR(4),
+    endYear        NVARCHAR(4),
+    runtimeMinutes NVARCHAR(10),
+    genres         NVARCHAR(500)
+);
+GO
+
+CREATE TABLE stg_TitleCrew (
+    tconst    NVARCHAR(12),
+    directors NVARCHAR(MAX),
+    writers   NVARCHAR(MAX)
+);
+GO
+
+CREATE TABLE stg_NameBasics (
+    nconst            NVARCHAR(12),
+    primaryName       NVARCHAR(MAX),
+    birthYear         NVARCHAR(4),
+    deathYear         NVARCHAR(4),
+    primaryProfession NVARCHAR(500),
+    knownForTitles    NVARCHAR(MAX)
+);
+GO
+
+CREATE TABLE stg_TitlePrincipals (
+    tconst     NVARCHAR(12),
+    ordering   NVARCHAR(5),
+    nconst     NVARCHAR(12),
+    category   NVARCHAR(100),
+    job        NVARCHAR(MAX),
+    characters NVARCHAR(MAX)
+);
+GO
+
+CREATE TABLE stg_TitleAkas (
+    titleId         NVARCHAR(12),
+    ordering        NVARCHAR(5),
+    title           NVARCHAR(MAX),
+    region          NVARCHAR(10),
+    language        NVARCHAR(10),
+    types           NVARCHAR(100),
+    attributes      NVARCHAR(MAX),
+    isOriginalTitle NVARCHAR(1)
+);
+GO
+
+CREATE TABLE stg_TitleEpisode (
+    tconst        NVARCHAR(12),
+    parentTconst  NVARCHAR(12),
+    seasonNumber  NVARCHAR(5),
+    episodeNumber NVARCHAR(5)
+);
+GO
+
+CREATE TABLE stg_TitleRatings (
+    tconst        NVARCHAR(12),
+    averageRating NVARCHAR(5),
+    numVotes      NVARCHAR(10)
+);
+GO
+
+BULK INSERT stg_TitleBasics
+FROM 'C:\imdb\title.basics.tsv'
+WITH (FIELDTERMINATOR = '\t', ROWTERMINATOR = '\n', FIRSTROW = 2, CODEPAGE = '65001');
+
+BULK INSERT stg_TitleCrew
+FROM 'C:\imdb\title.crew.tsv'
+WITH (FIELDTERMINATOR = '\t', ROWTERMINATOR = '\n', FIRSTROW = 2, CODEPAGE = '65001');
+
+BULK INSERT stg_NameBasics
+FROM 'C:\imdb\name.basics.tsv'
+WITH (FIELDTERMINATOR = '\t', ROWTERMINATOR = '\n', FIRSTROW = 2, CODEPAGE = '65001');
+
+BULK INSERT stg_TitlePrincipals
+FROM 'C:\imdb\title.principals.tsv'
+WITH (FIELDTERMINATOR = '\t', ROWTERMINATOR = '\n', FIRSTROW = 2, CODEPAGE = '65001');
+
+BULK INSERT stg_TitleAkas
+FROM 'C:\imdb\title.akas.tsv'
+WITH (FIELDTERMINATOR = '\t', ROWTERMINATOR = '\n', FIRSTROW = 2, CODEPAGE = '65001');
+
+BULK INSERT stg_TitleEpisode
+FROM 'C:\imdb\title.episode.tsv'
+WITH (FIELDTERMINATOR = '\t', ROWTERMINATOR = '\n', FIRSTROW = 2, CODEPAGE = '65001');
+
+BULK INSERT stg_TitleRatings
+FROM 'C:\imdb\title.ratings.tsv'
+WITH (FIELDTERMINATOR = '\t', ROWTERMINATOR = '\n', FIRSTROW = 2, CODEPAGE = '65001');
+
+INSERT INTO Genre (GenreName)
+SELECT DISTINCT TRIM(value)
+FROM stg_TitleBasics
+CROSS APPLY STRING_SPLIT(genres, ',')
+WHERE TRIM(value) != '' AND TRIM(value) != '\N';
+
+INSERT INTO Profession (ProfessionName)
+SELECT DISTINCT TRIM(value)
+FROM stg_NameBasics
+CROSS APPLY STRING_SPLIT(primaryProfession, ',')
+WHERE TRIM(value) != '' AND TRIM(value) != '\N';
+
+INSERT INTO Title (tconst, titleType, primaryTitle, originalTitle, isAdult, startYear, endYear, runtimeMinutes)
+SELECT
+    tconst,
+    NULLIF(titleType, '\N'),
+    primaryTitle,
+    NULLIF(originalTitle, '\N'),
+    CASE WHEN isAdult = '1' THEN 1 ELSE 0 END,
+    TRY_CAST(NULLIF(startYear,      '\N') AS SMALLINT),
+    TRY_CAST(NULLIF(endYear,        '\N') AS SMALLINT),
+    TRY_CAST(NULLIF(runtimeMinutes, '\N') AS INT)
+FROM stg_TitleBasics;
+
+INSERT INTO TitleGenre (TitleId, GenreId)
+SELECT t.TitleId, g.GenreId
+FROM stg_TitleBasics s
+INNER JOIN Title t ON t.tconst = s.tconst
+CROSS APPLY STRING_SPLIT(s.genres, ',') split
+INNER JOIN Genre g ON g.GenreName = TRIM(split.value)
+WHERE TRIM(split.value) != '' AND TRIM(split.value) != '\N';
+
+INSERT INTO Person (nconst, primaryName, birthYear, deathYear)
+SELECT
+    nconst,
+    primaryName,
+    TRY_CAST(NULLIF(birthYear, '\N') AS SMALLINT),
+    TRY_CAST(NULLIF(deathYear, '\N') AS SMALLINT)
+FROM stg_NameBasics;
+
+INSERT INTO PersonProfession (PersonId, ProfessionId)
+SELECT p.PersonId, pr.ProfessionId
+FROM stg_NameBasics s
+INNER JOIN Person p ON p.nconst = s.nconst
+CROSS APPLY STRING_SPLIT(s.primaryProfession, ',') split
+INNER JOIN Profession pr ON pr.ProfessionName = TRIM(split.value)
+WHERE TRIM(split.value) != '' AND TRIM(split.value) != '\N';
+
+INSERT INTO TitleCrew (TitleId, PersonId, CrewRole)
+SELECT t.TitleId, p.PersonId, 'director'
+FROM stg_TitleCrew s
+INNER JOIN Title t  ON t.tconst = s.tconst
+CROSS APPLY STRING_SPLIT(s.directors, ',') split
+INNER JOIN Person p ON p.nconst = TRIM(split.value)
+WHERE TRIM(split.value) != '' AND TRIM(split.value) != '\N';
+
+INSERT INTO TitleCrew (TitleId, PersonId, CrewRole)
+SELECT t.TitleId, p.PersonId, 'writer'
+FROM stg_TitleCrew s
+INNER JOIN Title t  ON t.tconst = s.tconst
+CROSS APPLY STRING_SPLIT(s.writers, ',') split
+INNER JOIN Person p ON p.nconst = TRIM(split.value)
+WHERE TRIM(split.value) != '' AND TRIM(split.value) != '\N';
+
+INSERT INTO TitlePrincipal (TitleId, PersonId, Ordering, Category, Job, Characters)
+SELECT
+    t.TitleId,
+    p.PersonId,
+    TRY_CAST(s.ordering   AS INT),
+    NULLIF(s.category,   '\N'),
+    NULLIF(s.job,        '\N'),
+    NULLIF(s.characters, '\N')
+FROM stg_TitlePrincipals s
+INNER JOIN Title  t ON t.tconst = s.tconst
+INNER JOIN Person p ON p.nconst = s.nconst;
+
+INSERT INTO TitleAka (TitleId, title, region, language, isOriginalTitle)
+SELECT
+    t.TitleId,
+    s.title,
+    NULLIF(s.region,   '\N'),
+    NULLIF(s.language, '\N'),
+    CASE WHEN s.isOriginalTitle = '1' THEN 1 ELSE 0 END
+FROM stg_TitleAkas s
+INNER JOIN Title t ON t.tconst = s.titleId;
+
+INSERT INTO TitleEpisode (TitleId, ParentTitleId, seasonNumber, episodeNumber)
+SELECT
+    t.TitleId,
+    p.TitleId,
+    TRY_CAST(NULLIF(s.seasonNumber,  '\N') AS INT),
+    TRY_CAST(NULLIF(s.episodeNumber, '\N') AS INT)
+FROM stg_TitleEpisode s
+INNER JOIN Title t ON t.tconst = s.tconst
+INNER JOIN Title p ON p.tconst = s.parentTconst;
+
+INSERT INTO TitleRating (TitleId, AverageRating, NumVotes)
+SELECT
+    t.TitleId,
+    TRY_CAST(s.averageRating AS DECIMAL(3,1)),
+    TRY_CAST(s.numVotes      AS INT)
+FROM stg_TitleRatings s
+INNER JOIN Title t ON t.tconst = s.tconst;
+
+DROP TABLE stg_TitleBasics;
+DROP TABLE stg_TitleCrew;
+DROP TABLE stg_NameBasics;
+DROP TABLE stg_TitlePrincipals;
+DROP TABLE stg_TitleAkas;
+DROP TABLE stg_TitleEpisode;
+DROP TABLE stg_TitleRatings;
+
+CREATE NONCLUSTERED INDEX IX_Title_PrimaryTitle
+ON Title (primaryTitle);
+GO
+
+CREATE NONCLUSTERED INDEX IX_Person_PrimaryName
+ON Person (primaryName);
+GO
+
+CREATE NONCLUSTERED INDEX IX_TitleCrew_TitleId
+ON TitleCrew (TitleId);
+GO
+
+CREATE NONCLUSTERED INDEX IX_TitlePrincipal_TitleId
+ON TitlePrincipal (TitleId);
+GO
+
+CREATE NONCLUSTERED INDEX IX_TitlePrincipal_PersonId
+ON TitlePrincipal (PersonId);
+GO
+
+CREATE NONCLUSTERED INDEX IX_TitleAka_TitleId
+ON TitleAka (TitleId);
+GO
+
+CREATE NONCLUSTERED INDEX IX_TitleEpisode_ParentTitleId
+ON TitleEpisode (ParentTitleId);
+GO
+
+CREATE VIEW vw_TitleSearch AS
+SELECT
+    t.tconst,
+    t.primaryTitle,
+    t.titleType,
+    t.startYear,
+    t.endYear,
+    t.runtimeMinutes,
+    r.AverageRating,
+    r.NumVotes
+FROM Title t
+LEFT JOIN TitleRating r ON r.TitleId = t.TitleId;
+GO
+
+CREATE VIEW vw_PersonSearch AS
+SELECT
+    p.nconst,
+    p.primaryName,
+    p.birthYear,
+    p.deathYear,
+    STRING_AGG(pr.ProfessionName, ', ') AS Professions
+FROM Person p
+LEFT JOIN PersonProfession pp ON pp.PersonId     = p.PersonId
+LEFT JOIN Profession       pr ON pr.ProfessionId = pp.ProfessionId
+GROUP BY p.nconst, p.primaryName, p.birthYear, p.deathYear;
+GO
+
+CREATE VIEW vw_TitleDetails AS
+SELECT
+    t.tconst,
+    t.primaryTitle,
+    t.originalTitle,
+    t.titleType,
+    t.startYear,
+    t.endYear,
+    t.runtimeMinutes,
+    t.isAdult,
+    r.AverageRating,
+    r.NumVotes,
+    STRING_AGG(DISTINCT g.GenreName,      ', ') AS Genres,
+    STRING_AGG(DISTINCT dir.primaryName,  ', ') AS Directors,
+    STRING_AGG(DISTINCT wri.primaryName,  ', ') AS Writers
+FROM Title t
+LEFT JOIN TitleRating  r   ON r.TitleId   = t.TitleId
+LEFT JOIN TitleGenre   tg  ON tg.TitleId  = t.TitleId
+LEFT JOIN Genre        g   ON g.GenreId   = tg.GenreId
+LEFT JOIN TitleCrew    tcd ON tcd.TitleId = t.TitleId AND tcd.CrewRole = 'director'
+LEFT JOIN Person       dir ON dir.PersonId = tcd.PersonId
+LEFT JOIN TitleCrew    tcw ON tcw.TitleId = t.TitleId AND tcw.CrewRole = 'writer'
+LEFT JOIN Person       wri ON wri.PersonId = tcw.PersonId
+GROUP BY
+    t.TitleId, t.tconst, t.primaryTitle, t.originalTitle,
+    t.titleType, t.startYear, t.endYear, t.runtimeMinutes,
+    t.isAdult, r.AverageRating, r.NumVotes;
+GO
+
+CREATE VIEW vw_PersonDetails AS
+SELECT
+    p.nconst,
+    p.primaryName,
+    p.birthYear,
+    p.deathYear,
+    STRING_AGG(DISTINCT pr.ProfessionName, ', ') AS Professions,
+    t.tconst,
+    t.primaryTitle,
+    t.startYear,
+    tp.Category AS RoleInTitle
+FROM Person p
+LEFT JOIN PersonProfession pp ON pp.PersonId     = p.PersonId
+LEFT JOIN Profession       pr ON pr.ProfessionId = pp.ProfessionId
+LEFT JOIN TitlePrincipal   tp ON tp.PersonId     = p.PersonId
+LEFT JOIN Title            t  ON t.TitleId       = tp.TitleId
+GROUP BY
+    p.PersonId, p.nconst, p.primaryName, p.birthYear, p.deathYear,
+    t.tconst, t.primaryTitle, t.startYear, tp.Category;
+GO
+
+CREATE FUNCTION fn_GetGenresByTitle (@tconst NVARCHAR(12))
+RETURNS TABLE AS RETURN
+(
+    SELECT g.GenreId, g.GenreName
+    FROM Title t
+    INNER JOIN TitleGenre tg ON tg.TitleId = t.TitleId
+    INNER JOIN Genre      g  ON g.GenreId  = tg.GenreId
+    WHERE t.tconst = @tconst
+);
+GO
+
+CREATE FUNCTION fn_GetCrewByTitle (@tconst NVARCHAR(12))
+RETURNS TABLE AS RETURN
+(
+    SELECT p.nconst, p.primaryName, tc.CrewRole
+    FROM Title      t
+    INNER JOIN TitleCrew tc ON tc.TitleId  = t.TitleId
+    INNER JOIN Person   p  ON p.PersonId  = tc.PersonId
+    WHERE t.tconst = @tconst
+);
+GO
+
+CREATE FUNCTION fn_GetCastByTitle (@tconst NVARCHAR(12))
+RETURNS TABLE AS RETURN
+(
+    SELECT p.nconst, p.primaryName, tp.Category, tp.Job, tp.Characters, tp.Ordering
+    FROM Title          t
+    INNER JOIN TitlePrincipal tp ON tp.TitleId  = t.TitleId
+    INNER JOIN Person         p  ON p.PersonId  = tp.PersonId
+    WHERE t.tconst = @tconst
+);
+GO
+
+CREATE FUNCTION fn_GetTitlesByPerson (@nconst NVARCHAR(12))
+RETURNS TABLE AS RETURN
+(
+    SELECT t.tconst, t.primaryTitle, t.titleType, t.startYear, tp.Category AS RoleInTitle, tp.Characters
+    FROM Person         p
+    INNER JOIN TitlePrincipal tp ON tp.PersonId = p.PersonId
+    INNER JOIN Title          t  ON t.TitleId   = tp.TitleId
+    WHERE p.nconst = @nconst
+);
+GO
+
+CREATE PROCEDURE sp_SearchTitles
+    @query NVARCHAR(500)
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SELECT tconst, primaryTitle, titleType, startYear, AverageRating, NumVotes
+    FROM vw_TitleSearch
+    WHERE primaryTitle LIKE '%' + @query + '%'
+    ORDER BY primaryTitle ASC;
+END;
+GO
+
+CREATE PROCEDURE sp_SearchPersons
+    @query NVARCHAR(500)
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SELECT nconst, primaryName, birthYear, deathYear, Professions
+    FROM vw_PersonSearch
+    WHERE primaryName LIKE '%' + @query + '%'
+    ORDER BY primaryName ASC;
+END;
+GO
+
+CREATE PROCEDURE sp_GetTitleDetails
+    @tconst NVARCHAR(12)
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SELECT * FROM vw_TitleDetails WHERE tconst = @tconst;
+    SELECT * FROM fn_GetCastByTitle(@tconst) ORDER BY Ordering ASC;
+END;
+GO
+
+CREATE PROCEDURE sp_GetPersonDetails
+    @nconst NVARCHAR(12)
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SELECT * FROM vw_PersonDetails WHERE nconst = @nconst ORDER BY startYear DESC;
+END;
+GO
+
+CREATE PROCEDURE sp_AddTitle
+    @primaryTitle   NVARCHAR(500),
+    @titleType      NVARCHAR(30),
+    @startYear      SMALLINT      = NULL,
+    @runtimeMinutes INT           = NULL,
+    @genres         NVARCHAR(200) = NULL,
+    @newTconst      NVARCHAR(12)  OUTPUT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    BEGIN TRANSACTION;
+    BEGIN TRY
+        DECLARE @maxId INT;
+        SELECT @maxId = ISNULL(MAX(TitleId), 0) + 1 FROM Title;
+        SET @newTconst = 'tt' + RIGHT('0000000' + CAST(@maxId AS NVARCHAR), 7);
+        INSERT INTO Title (tconst, titleType, primaryTitle, isAdult, startYear, runtimeMinutes)
+        VALUES (@newTconst, @titleType, @primaryTitle, 0, @startYear, @runtimeMinutes);
+        DECLARE @newTitleId INT = SCOPE_IDENTITY();
+        IF @genres IS NOT NULL
+        BEGIN
+            INSERT INTO TitleGenre (TitleId, GenreId)
+            SELECT @newTitleId, g.GenreId
+            FROM STRING_SPLIT(@genres, ',') s
+            INNER JOIN Genre g ON g.GenreName = TRIM(s.value)
+            WHERE TRIM(s.value) != '';
+        END;
+        COMMIT TRANSACTION;
+    END TRY
+    BEGIN CATCH
+        ROLLBACK TRANSACTION;
+        THROW;
+    END CATCH;
+END;
+GO
+
+CREATE PROCEDURE sp_AddPerson
+    @primaryName  NVARCHAR(300),
+    @birthYear    SMALLINT      = NULL,
+    @professions  NVARCHAR(200) = NULL,
+    @newNconst    NVARCHAR(12)  OUTPUT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    BEGIN TRANSACTION;
+    BEGIN TRY
+        DECLARE @maxId INT;
+        SELECT @maxId = ISNULL(MAX(PersonId), 0) + 1 FROM Person;
+        SET @newNconst = 'nm' + RIGHT('0000000' + CAST(@maxId AS NVARCHAR), 7);
+        INSERT INTO Person (nconst, primaryName, birthYear)
+        VALUES (@newNconst, @primaryName, @birthYear);
+        DECLARE @newPersonId INT = SCOPE_IDENTITY();
+        IF @professions IS NOT NULL
+        BEGIN
+            INSERT INTO PersonProfession (PersonId, ProfessionId)
+            SELECT @newPersonId, p.ProfessionId
+            FROM STRING_SPLIT(@professions, ',') s
+            INNER JOIN Profession p ON p.ProfessionName = TRIM(s.value)
+            WHERE TRIM(s.value) != '';
+        END;
+        COMMIT TRANSACTION;
+    END TRY
+    BEGIN CATCH
+        ROLLBACK TRANSACTION;
+        THROW;
+    END CATCH;
+END;
+GO
+
+CREATE PROCEDURE sp_UpdateTitle
+    @tconst         NVARCHAR(12),
+    @primaryTitle   NVARCHAR(500) = NULL,
+    @titleType      NVARCHAR(30)  = NULL,
+    @startYear      SMALLINT      = NULL,
+    @runtimeMinutes INT           = NULL
+AS
+BEGIN
+    SET NOCOUNT ON;
+    BEGIN TRANSACTION;
+    BEGIN TRY
+        UPDATE Title SET
+            primaryTitle   = ISNULL(@primaryTitle,   primaryTitle),
+            titleType      = ISNULL(@titleType,       titleType),
+            startYear      = ISNULL(@startYear,       startYear),
+            runtimeMinutes = ISNULL(@runtimeMinutes,  runtimeMinutes)
+        WHERE tconst = @tconst;
+        IF @@ROWCOUNT = 0
+            THROW 50001, 'Title not found.', 1;
+        COMMIT TRANSACTION;
+    END TRY
+    BEGIN CATCH
+        ROLLBACK TRANSACTION;
+        THROW;
+    END CATCH;
+END;
+GO
+
+CREATE PROCEDURE sp_DeleteTitle
+    @tconst NVARCHAR(12)
+AS
+BEGIN
+    SET NOCOUNT ON;
+    BEGIN TRANSACTION;
+    BEGIN TRY
+        DECLARE @titleId INT;
+        SELECT @titleId = TitleId FROM Title WHERE tconst = @tconst;
+        IF @titleId IS NULL
+            THROW 50001, 'Title not found.', 1;
+        DELETE FROM TitleGenre     WHERE TitleId = @titleId;
+        DELETE FROM TitleCrew      WHERE TitleId = @titleId;
+        DELETE FROM TitlePrincipal WHERE TitleId = @titleId;
+        DELETE FROM TitleAka       WHERE TitleId = @titleId;
+        DELETE FROM TitleEpisode   WHERE TitleId = @titleId OR ParentTitleId = @titleId;
+        DELETE FROM TitleRating    WHERE TitleId = @titleId;
+        DELETE FROM Title          WHERE TitleId = @titleId;
+        COMMIT TRANSACTION;
+    END TRY
+    BEGIN CATCH
+        ROLLBACK TRANSACTION;
+        THROW;
+    END CATCH;
+END;
+GO
+
+CREATE TRIGGER trg_Title_Insert ON Title AFTER INSERT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    INSERT INTO AuditLog (TableName, Action, RecordId, Message)
+    SELECT 'Title', 'INSERT', i.tconst, 'New title added: ' + i.primaryTitle
+    FROM inserted i;
+END;
+GO
+
+CREATE TRIGGER trg_Title_Update ON Title AFTER UPDATE
+AS
+BEGIN
+    SET NOCOUNT ON;
+    INSERT INTO AuditLog (TableName, Action, RecordId, Message)
+    SELECT 'Title', 'UPDATE', i.tconst,
+        'Title updated. Old name: ' + d.primaryTitle + ' -> New name: ' + i.primaryTitle
+    FROM inserted i
+    INNER JOIN deleted d ON d.TitleId = i.TitleId;
+END;
+GO
+
+CREATE TRIGGER trg_Title_Delete ON Title AFTER DELETE
+AS
+BEGIN
+    SET NOCOUNT ON;
+    INSERT INTO AuditLog (TableName, Action, RecordId, Message)
+    SELECT 'Title', 'DELETE', d.tconst, 'Title deleted: ' + d.primaryTitle
+    FROM deleted d;
+END;
+GO
+
+CREATE TRIGGER trg_Person_Insert ON Person AFTER INSERT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    INSERT INTO AuditLog (TableName, Action, RecordId, Message)
+    SELECT 'Person', 'INSERT', i.nconst, 'New person added: ' + i.primaryName
+    FROM inserted i;
+END;
+GO
+
+CREATE TRIGGER trg_Person_Update ON Person AFTER UPDATE
+AS
+BEGIN
+    SET NOCOUNT ON;
+    INSERT INTO AuditLog (TableName, Action, RecordId, Message)
+    SELECT 'Person', 'UPDATE', i.nconst,
+        'Person updated. Old name: ' + d.primaryName + ' -> New name: ' + i.primaryName
+    FROM inserted i
+    INNER JOIN deleted d ON d.PersonId = i.PersonId;
+END;
+GO
+
+CREATE TRIGGER trg_Person_Delete ON Person AFTER DELETE
+AS
+BEGIN
+    SET NOCOUNT ON;
+    INSERT INTO AuditLog (TableName, Action, RecordId, Message)
+    SELECT 'Person', 'DELETE', d.nconst, 'Person deleted: ' + d.primaryName
+    FROM deleted d;
+END;
+GO
+
+CREATE ROLE imdb_reader;
+CREATE ROLE imdb_editor;
+CREATE ROLE imdb_admin;
+GO
+
+GRANT EXECUTE ON sp_SearchTitles     TO imdb_reader;
+GRANT EXECUTE ON sp_SearchPersons    TO imdb_reader;
+GRANT EXECUTE ON sp_GetTitleDetails  TO imdb_reader;
+GRANT EXECUTE ON sp_GetPersonDetails TO imdb_reader;
+GRANT SELECT  ON vw_TitleSearch      TO imdb_reader;
+GRANT SELECT  ON vw_PersonSearch     TO imdb_reader;
+GRANT SELECT  ON vw_TitleDetails     TO imdb_reader;
+GRANT SELECT  ON vw_PersonDetails    TO imdb_reader;
+GRANT SELECT  ON fn_GetGenresByTitle  TO imdb_reader;
+GRANT SELECT  ON fn_GetCrewByTitle    TO imdb_reader;
+GRANT SELECT  ON fn_GetCastByTitle    TO imdb_reader;
+GRANT SELECT  ON fn_GetTitlesByPerson TO imdb_reader;
+GO
+
+EXEC sp_addrolemember 'imdb_reader', 'imdb_editor';
+GRANT EXECUTE ON sp_AddTitle    TO imdb_editor;
+GRANT EXECUTE ON sp_AddPerson   TO imdb_editor;
+GRANT EXECUTE ON sp_UpdateTitle TO imdb_editor;
+GRANT EXECUTE ON sp_DeleteTitle TO imdb_editor;
+GO
+
+EXEC sp_addrolemember 'imdb_editor', 'imdb_admin';
+GRANT SELECT, INSERT, UPDATE, DELETE ON Title             TO imdb_admin;
+GRANT SELECT, INSERT, UPDATE, DELETE ON Person            TO imdb_admin;
+GRANT SELECT, INSERT, UPDATE, DELETE ON Genre             TO imdb_admin;
+GRANT SELECT, INSERT, UPDATE, DELETE ON Profession        TO imdb_admin;
+GRANT SELECT, INSERT, UPDATE, DELETE ON TitleGenre        TO imdb_admin;
+GRANT SELECT, INSERT, UPDATE, DELETE ON TitleCrew         TO imdb_admin;
+GRANT SELECT, INSERT, UPDATE, DELETE ON TitlePrincipal    TO imdb_admin;
+GRANT SELECT, INSERT, UPDATE, DELETE ON TitleAka          TO imdb_admin;
+GRANT SELECT, INSERT, UPDATE, DELETE ON TitleEpisode      TO imdb_admin;
+GRANT SELECT, INSERT, UPDATE, DELETE ON TitleRating       TO imdb_admin;
+GRANT SELECT, INSERT, UPDATE, DELETE ON PersonProfession  TO imdb_admin;
+GRANT SELECT, INSERT, UPDATE, DELETE ON AuditLog          TO imdb_admin;
+GO
+
+CREATE LOGIN imdb_api_user WITH PASSWORD = 'Imdb@Secure123!';
+CREATE USER  imdb_api_user FOR LOGIN imdb_api_user;
+EXEC sp_addrolemember 'imdb_editor', 'imdb_api_user';
+GO

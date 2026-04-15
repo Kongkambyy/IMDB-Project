@@ -1,0 +1,394 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>IMDB Internal</title>
+    <style>
+        :root {
+            --bg: #0d0d0d;
+            --surface: #141414;
+            --border: #2a2a2a;
+            --text: #e5e5e5;
+            --muted: #737373;
+            --accent: #f5c518;
+            --danger: #e53e3e;
+            --success: #38a169;
+            --radius: 6px;
+            --font: 'Segoe UI', system-ui, sans-serif;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { background: var(--bg); color: var(--text); font-family: var(--font); min-height: 100vh; }
+
+        /* HEADER */
+        header {
+            border-bottom: 1px solid var(--border);
+            padding: 0 32px;
+            display: flex;
+            align-items: center;
+            gap: 32px;
+            height: 56px;
+        }
+        .logo { font-weight: 700; font-size: 18px; color: var(--accent); letter-spacing: -0.5px; }
+        nav { display: flex; gap: 4px; }
+        nav button {
+            background: none; border: none; color: var(--muted);
+            padding: 6px 14px; cursor: pointer; font-size: 14px;
+            border-radius: var(--radius); transition: all 0.15s;
+        }
+        nav button:hover { color: var(--text); background: #1f1f1f; }
+        nav button.active { color: var(--accent); background: #1f1a00; }
+
+        /* LAYOUT */
+        .tab { display: none; padding: 32px; max-width: 1100px; margin: 0 auto; }
+        .tab.active { display: block; }
+
+        /* SEARCH */
+        .search-row { display: flex; gap: 8px; margin-bottom: 24px; }
+        .search-row input {
+            flex: 1; padding: 10px 14px; background: var(--surface);
+            border: 1px solid var(--border); border-radius: var(--radius);
+            color: var(--text); font-size: 15px; outline: none;
+        }
+        .search-row input:focus { border-color: var(--accent); }
+        .btn {
+            padding: 10px 20px; border: none; border-radius: var(--radius);
+            cursor: pointer; font-size: 14px; font-weight: 600; transition: opacity 0.15s;
+        }
+        .btn:hover { opacity: 0.85; }
+        .btn-primary { background: var(--accent); color: #000; }
+        .btn-danger  { background: var(--danger);  color: #fff; }
+        .btn-ghost   { background: #1f1f1f; color: var(--text); border: 1px solid var(--border); }
+
+        /* TABLE */
+        .table-wrap { border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+        table { width: 100%; border-collapse: collapse; font-size: 14px; }
+        thead tr { background: var(--surface); }
+        th { padding: 11px 14px; text-align: left; color: var(--muted); font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em; border-bottom: 1px solid var(--border); }
+        td { padding: 11px 14px; border-bottom: 1px solid #1a1a1a; }
+        tbody tr:last-child td { border-bottom: none; }
+        tbody tr:hover td { background: #161616; cursor: pointer; }
+        .rating { color: var(--accent); font-weight: 600; }
+        .badge {
+            display: inline-block; padding: 2px 8px; border-radius: 99px;
+            font-size: 11px; font-weight: 600; background: #1f1f1f;
+            border: 1px solid var(--border); color: var(--muted);
+        }
+
+        /* DETAIL */
+        .back-btn {
+            background: none; border: none; color: var(--muted);
+            cursor: pointer; font-size: 13px; padding: 0; margin-bottom: 20px;
+            display: flex; align-items: center; gap: 6px;
+        }
+        .back-btn:hover { color: var(--text); }
+        .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 24px; margin-bottom: 16px; }
+        .card h2 { font-size: 22px; margin-bottom: 4px; }
+        .card .meta { color: var(--muted); font-size: 13px; margin-bottom: 16px; }
+        .info-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 16px; margin-bottom: 16px; }
+        .info-item label { display: block; font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); margin-bottom: 4px; }
+        .info-item span { font-size: 14px; }
+        .divider { border: none; border-top: 1px solid var(--border); margin: 16px 0; }
+        .tags { display: flex; flex-wrap: wrap; gap: 6px; }
+
+        /* FORM */
+        .form-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 24px; max-width: 520px; }
+        .form-card h2 { font-size: 18px; margin-bottom: 20px; }
+        .field { margin-bottom: 16px; }
+        .field label { display: block; font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); margin-bottom: 6px; }
+        .field input, .field select {
+            width: 100%; padding: 9px 12px; background: var(--bg);
+            border: 1px solid var(--border); border-radius: var(--radius);
+            color: var(--text); font-size: 14px; outline: none;
+        }
+        .field input:focus, .field select:focus { border-color: var(--accent); }
+        .form-actions { display: flex; gap: 8px; margin-top: 20px; }
+        .alert { margin-top: 14px; padding: 10px 14px; border-radius: var(--radius); font-size: 13px; display: none; }
+        .alert.success { background: #0d2018; border: 1px solid #276749; color: #68d391; display: block; }
+        .alert.error   { background: #200d0d; border: 1px solid #742a2a; color: #fc8181; display: block; }
+
+        .empty { padding: 48px; text-align: center; color: var(--muted); font-size: 14px; }
+        .spinner { padding: 48px; text-align: center; color: var(--muted); font-size: 13px; }
+    </style>
+</head>
+<body>
+
+<header>
+    <span class="logo">IMDB Internal</span>
+    <nav>
+        <button class="active" onclick="showTab('searchMovies', this)">Movies</button>
+        <button onclick="showTab('searchPeople', this)">People</button>
+        <button onclick="showTab('addMovie', this)">Add Movie</button>
+        <button onclick="showTab('addPerson', this)">Add Person</button>
+    </nav>
+</header>
+
+<!-- SEARCH MOVIES -->
+<div id="searchMovies" class="tab active">
+    <div class="search-row">
+        <input id="movieQuery" placeholder="Search movies..." onkeydown="if(event.key==='Enter')searchMovies()">
+        <button class="btn btn-primary" onclick="searchMovies()">Search</button>
+    </div>
+    <div id="movieResults"></div>
+    <div id="movieDetail"></div>
+</div>
+
+<!-- SEARCH PEOPLE -->
+<div id="searchPeople" class="tab">
+    <div class="search-row">
+        <input id="personQuery" placeholder="Search people..." onkeydown="if(event.key==='Enter')searchPeople()">
+        <button class="btn btn-primary" onclick="searchPeople()">Search</button>
+    </div>
+    <div id="personResults"></div>
+    <div id="personDetail"></div>
+</div>
+
+<!-- ADD MOVIE -->
+<div id="addMovie" class="tab">
+    <div class="form-card">
+        <h2>Add Movie</h2>
+        <div class="field"><label>Title *</label><input id="newTitle" placeholder="e.g. My New Movie"></div>
+        <div class="field"><label>Type *</label>
+            <select id="newType">
+                <option value="movie">Movie</option>
+                <option value="tvSeries">TV Series</option>
+                <option value="short">Short</option>
+                <option value="tvMovie">TV Movie</option>
+                <option value="tvMiniSeries">Mini Series</option>
+            </select>
+        </div>
+        <div class="field"><label>Start Year</label><input id="newYear" type="number" placeholder="e.g. 2024"></div>
+        <div class="field"><label>Runtime (minutes)</label><input id="newRuntime" type="number" placeholder="e.g. 120"></div>
+        <div class="field"><label>Genres (comma separated)</label><input id="newGenres" placeholder="e.g. Action,Drama,Crime"></div>
+        <div class="form-actions"><button class="btn btn-primary" onclick="addMovie()">Add Movie</button></div>
+        <div id="movieStatus" class="alert"></div>
+    </div>
+</div>
+
+<!-- ADD PERSON -->
+<div id="addPerson" class="tab">
+    <div class="form-card">
+        <h2>Add Person</h2>
+        <div class="field"><label>Full Name *</label><input id="newPersonName" placeholder="e.g. Jane Doe"></div>
+        <div class="field"><label>Birth Year</label><input id="newBirthYear" type="number" placeholder="e.g. 1985"></div>
+        <div class="field"><label>Professions (comma separated)</label><input id="newProfessions" placeholder="e.g. actor,director"></div>
+        <div class="form-actions"><button class="btn btn-primary" onclick="addPerson()">Add Person</button></div>
+        <div id="personStatus" class="alert"></div>
+    </div>
+</div>
+
+<script>
+    const API = 'http://localhost:5086/api';
+
+    function showTab(id, btn) {
+        document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+        document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+        document.getElementById(id).classList.add('active');
+        btn.classList.add('active');
+    }
+
+    // ── SEARCH MOVIES ──────────────────────────────────────────────
+    async function searchMovies() {
+        const q = document.getElementById('movieQuery').value.trim();
+        if (!q) return;
+        document.getElementById('movieDetail').innerHTML = '';
+        document.getElementById('movieResults').innerHTML = '<div class="spinner">Searching...</div>';
+        try {
+            const data = await fetch(`${API}/titles/search?q=${encodeURIComponent(q)}`).then(r => r.json());
+            if (!data.length) { document.getElementById('movieResults').innerHTML = '<div class="empty">No results found.</div>'; return; }
+            document.getElementById('movieResults').innerHTML = `
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Title</th><th>Type</th><th>Year</th><th>Rating</th><th>Votes</th></tr></thead>
+          <tbody>${data.map(t => `
+            <tr onclick="getMovieDetails('${t.tconst}')">
+              <td>${t.primaryTitle}</td>
+              <td><span class="badge">${t.titleType || '—'}</span></td>
+              <td>${t.startYear || '—'}</td>
+              <td class="rating">${t.averageRating ? '★ ' + t.averageRating : '—'}</td>
+              <td style="color:var(--muted)">${t.numVotes ? t.numVotes.toLocaleString() : '—'}</td>
+            </tr>`).join('')}
+          </tbody>
+        </table>
+      </div>`;
+        } catch { document.getElementById('movieResults').innerHTML = '<div class="empty">Error fetching results.</div>'; }
+    }
+
+    // ── MOVIE DETAILS ──────────────────────────────────────────────
+    async function getMovieDetails(tconst) {
+        document.getElementById('movieResults').style.display = 'none';
+        document.getElementById('movieDetail').innerHTML = '<div class="spinner">Loading...</div>';
+        try {
+            const { details: d, cast } = await fetch(`${API}/titles/${tconst}`).then(r => r.json());
+            document.getElementById('movieDetail').innerHTML = `
+      <button class="back-btn" onclick="document.getElementById('movieResults').style.display='';document.getElementById('movieDetail').innerHTML=''">← Back to results</button>
+      <div class="card">
+        <h2>${d.primaryTitle}</h2>
+        <div class="meta">${[d.titleType, d.startYear, d.runtimeMinutes ? d.runtimeMinutes + ' min' : null].filter(Boolean).join(' · ')}</div>
+        <div class="info-grid">
+          <div class="info-item"><label>Rating</label><span class="rating">${d.averageRating ? '★ ' + d.averageRating + ' / 10' : '—'}</span></div>
+          <div class="info-item"><label>Votes</label><span>${d.numVotes ? d.numVotes.toLocaleString() : '—'}</span></div>
+          <div class="info-item"><label>Original Title</label><span>${d.originalTitle || '—'}</span></div>
+          <div class="info-item"><label>Adult</label><span>${d.isAdult ? 'Yes' : 'No'}</span></div>
+        </div>
+        ${d.genres ? `<div class="info-item" style="margin-bottom:12px"><label>Genres</label><div class="tags" style="margin-top:6px">${d.genres.split(',').map(g=>`<span class="badge">${g.trim()}</span>`).join('')}</div></div>` : ''}
+        <div class="info-item"><label>Directors</label><span style="font-size:14px">${d.directors || '—'}</span></div>
+        <hr class="divider">
+        <div class="info-item"><label>Writers</label><span style="font-size:14px">${d.writers || '—'}</span></div>
+      </div>
+      <div class="card">
+        <h2 style="font-size:16px;margin-bottom:16px">Cast & Crew</h2>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Name</th><th>Role</th><th>Character</th><th>Job</th></tr></thead>
+            <tbody>${cast.map(c=>`
+              <tr onclick="switchToPerson('${c.nconst}')">
+                <td>${c.primaryName}</td>
+                <td><span class="badge">${c.category || '—'}</span></td>
+                <td style="color:var(--muted)">${c.characters ? c.characters.replace(/[\[\]"]/g,'') : '—'}</td>
+                <td style="color:var(--muted)">${c.job || '—'}</td>
+              </tr>`).join('')}
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="card">
+        <h2 style="font-size:16px;margin-bottom:16px">Edit</h2>
+        <div class="info-grid">
+          <div class="field"><label>Title</label><input id="editTitle" value="${d.primaryTitle}"></div>
+          <div class="field"><label>Start Year</label><input id="editYear" type="number" value="${d.startYear || ''}"></div>
+          <div class="field"><label>Runtime (min)</label><input id="editRuntime" type="number" value="${d.runtimeMinutes || ''}"></div>
+        </div>
+        <div class="form-actions">
+          <button class="btn btn-primary" onclick="updateMovie('${tconst}')">Save</button>
+          <button class="btn btn-danger"  onclick="deleteMovie('${tconst}')">Delete</button>
+        </div>
+        <div id="editStatus" class="alert"></div>
+      </div>`;
+        } catch { document.getElementById('movieDetail').innerHTML = '<div class="empty">Error loading details.</div>'; }
+    }
+
+    async function updateMovie(tconst) {
+        try {
+            await fetch(`${API}/titles/${tconst}`, { method:'PUT', headers:{'Content-Type':'application/json'}, body: JSON.stringify({
+                    primaryTitle: document.getElementById('editTitle').value,
+                    startYear: parseInt(document.getElementById('editYear').value) || null,
+                    runtimeMinutes: parseInt(document.getElementById('editRuntime').value) || null
+                })});
+            setAlert('editStatus','success','Changes saved.');
+        } catch { setAlert('editStatus','error','Failed to save changes.'); }
+    }
+
+    async function deleteMovie(tconst) {
+        if (!confirm('Delete this title?')) return;
+        try {
+            await fetch(`${API}/titles/${tconst}`, { method:'DELETE' });
+            document.getElementById('movieDetail').innerHTML = '<div class="empty">Title deleted.</div>';
+            document.getElementById('movieResults').style.display = '';
+        } catch { alert('Error deleting title.'); }
+    }
+
+    // ── SEARCH PEOPLE ──────────────────────────────────────────────
+    function switchToPerson(nconst) {
+        showTab('searchPeople', document.querySelectorAll('nav button')[1]);
+        getPersonDetails(nconst);
+    }
+
+    async function searchPeople() {
+        const q = document.getElementById('personQuery').value.trim();
+        if (!q) return;
+        document.getElementById('personDetail').innerHTML = '';
+        document.getElementById('personResults').innerHTML = '<div class="spinner">Searching...</div>';
+        try {
+            const data = await fetch(`${API}/persons/search?q=${encodeURIComponent(q)}`).then(r=>r.json());
+            if (!data.length) { document.getElementById('personResults').innerHTML = '<div class="empty">No results found.</div>'; return; }
+            document.getElementById('personResults').innerHTML = `
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Name</th><th>Born</th><th>Died</th><th>Professions</th></tr></thead>
+          <tbody>${data.map(p=>`
+            <tr onclick="getPersonDetails('${p.nconst}')">
+              <td>${p.primaryName}</td>
+              <td>${p.birthYear || '—'}</td>
+              <td>${p.deathYear || '—'}</td>
+              <td style="color:var(--muted)">${p.professions || '—'}</td>
+            </tr>`).join('')}
+          </tbody>
+        </table>
+      </div>`;
+        } catch { document.getElementById('personResults').innerHTML = '<div class="empty">Error fetching results.</div>'; }
+    }
+
+    async function getPersonDetails(nconst) {
+        document.getElementById('personResults').style.display = 'none';
+        document.getElementById('personDetail').innerHTML = '<div class="spinner">Loading...</div>';
+        try {
+            const data = await fetch(`${API}/persons/${nconst}`).then(r=>r.json());
+            const p = data[0];
+            document.getElementById('personDetail').innerHTML = `
+      <button class="back-btn" onclick="document.getElementById('personResults').style.display='';document.getElementById('personDetail').innerHTML=''">← Back to results</button>
+      <div class="card">
+        <h2>${p.primaryName}</h2>
+        <div class="meta">${[p.birthYear ? 'b. '+p.birthYear : null, p.deathYear ? 'd. '+p.deathYear : null, p.professions].filter(Boolean).join(' · ')}</div>
+      </div>
+      <div class="card">
+        <h2 style="font-size:16px;margin-bottom:16px">Filmography</h2>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Title</th><th>Year</th><th>Role</th></tr></thead>
+            <tbody>${data.filter(r=>r.tconst).map(r=>`
+              <tr onclick="switchToMovie('${r.tconst}')">
+                <td>${r.primaryTitle || '—'}</td>
+                <td>${r.startYear || '—'}</td>
+                <td><span class="badge">${r.roleInTitle || '—'}</span></td>
+              </tr>`).join('')}
+            </tbody>
+          </table>
+        </div>
+      </div>`;
+        } catch { document.getElementById('personDetail').innerHTML = '<div class="empty">Error loading details.</div>'; }
+    }
+
+    function switchToMovie(tconst) {
+        showTab('searchMovies', document.querySelectorAll('nav button')[0]);
+        getMovieDetails(tconst);
+    }
+
+    // ── ADD MOVIE ──────────────────────────────────────────────────
+    async function addMovie() {
+        const body = {
+            primaryTitle: document.getElementById('newTitle').value,
+            titleType: document.getElementById('newType').value,
+            startYear: parseInt(document.getElementById('newYear').value) || null,
+            runtimeMinutes: parseInt(document.getElementById('newRuntime').value) || null,
+            genres: document.getElementById('newGenres').value || null
+        };
+        if (!body.primaryTitle) { setAlert('movieStatus','error','Title is required.'); return; }
+        try {
+            const data = await fetch(`${API}/titles`, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body) }).then(r=>r.json());
+            setAlert('movieStatus','success',`Movie added — ID: ${data.tconst}`);
+        } catch { setAlert('movieStatus','error','Failed to add movie.'); }
+    }
+
+    // ── ADD PERSON ─────────────────────────────────────────────────
+    async function addPerson() {
+        const body = {
+            primaryName: document.getElementById('newPersonName').value,
+            birthYear: parseInt(document.getElementById('newBirthYear').value) || null,
+            professions: document.getElementById('newProfessions').value || null
+        };
+        if (!body.primaryName) { setAlert('personStatus','error','Name is required.'); return; }
+        try {
+            const data = await fetch(`${API}/persons`, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body) }).then(r=>r.json());
+            setAlert('personStatus','success',`Person added — ID: ${data.nconst}`);
+        } catch { setAlert('personStatus','error','Failed to add person.'); }
+    }
+
+    function setAlert(id, type, msg) {
+        const el = document.getElementById(id);
+        el.className = 'alert ' + type;
+        el.textContent = msg;
+    }
+</script>
+</body>
+</html>
